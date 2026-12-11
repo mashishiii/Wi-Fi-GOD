@@ -1,0 +1,140 @@
+package io.github.mashishiii.wifigod.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.mashishiii.wifigod.data.WifiMonitor
+import io.github.mashishiii.wifigod.data.WifiUiState
+import io.github.mashishiii.wifigod.ui.gauge.GaugeScreen
+import io.github.mashishiii.wifigod.ui.graph.GraphScreen
+import io.github.mashishiii.wifigod.ui.nearby.NearbyActions
+import io.github.mashishiii.wifigod.ui.nearby.NearbyOptions
+import io.github.mashishiii.wifigod.ui.nearby.NearbyScreen
+import io.github.mashishiii.wifigod.ui.rtt.RttActions
+import io.github.mashishiii.wifigod.ui.rtt.RttScreen
+import io.github.mashishiii.wifigod.ui.theme.ActionButton
+import io.github.mashishiii.wifigod.ui.theme.Gc
+import io.github.mashishiii.wifigod.ui.theme.Mono
+
+@Composable
+fun MainScreen(vm: WifiViewModel) {
+    var granted by remember { mutableStateOf(vm.hasPermission()) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = vm.hasPermission()
+        if (granted) vm.start()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        granted = vm.hasPermission()
+        if (granted) vm.start()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    if (!granted) {
+        PermissionRequest { launcher.launch(WifiMonitor.requiredPermissions()) }
+        return
+    }
+    var tab by rememberSaveable { mutableStateOf(Tab.GAUGE) }
+    var opts by remember { mutableStateOf(NearbyOptions()) }
+    AppContent(
+        state, tab, { tab = it }, opts,
+        NearbyActions(
+            onScan = vm::scan,
+            onOptions = { opts = it },
+            onRttSelect = { vm.selectRttTarget(it); tab = Tab.RTT },
+        ),
+        RttActions(
+            onSelect = vm::selectRttTarget,
+            onOnce = vm::rangeOnce,
+            onToggleContinuous = vm::toggleContinuous,
+            onInterval = vm::setRttInterval,
+        ),
+    )
+}
+
+/** 権限が揃ったあとの本体（スクショ・テストからも呼ぶ）。 */
+@Composable
+fun AppContent(
+    state: WifiUiState,
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    opts: NearbyOptions = NearbyOptions(),
+    nearby: NearbyActions = NearbyActions(),
+    rtt: RttActions = RttActions(),
+) {
+    val c = state.connection
+    val status = if (c.connected) c.rssi?.let { "${it} dBm" } else "未接続"
+    AppScaffold(tab, onTab, status) { padding ->
+        Column(Modifier.fillMaxSize()) {
+            if (!state.locationEnabled) {
+                Text(
+                    "位置情報がオフです。SSID やスキャン結果が取れません。",
+                    color = Color.Black, fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().background(Gc.Amber).padding(top = padding.calculateTopPadding()).padding(6.dp),
+                )
+            }
+            val inner = if (!state.locationEnabled) PaddingValues(bottom = padding.calculateBottomPadding()) else padding
+            when (tab) {
+                Tab.GAUGE -> GaugeScreen(state, inner)
+                Tab.GRAPH -> GraphScreen(state.history, inner)
+                Tab.NEARBY -> NearbyScreen(state.scan, opts, state.rtt.targetBssid, inner, nearby)
+                Tab.RTT -> RttScreen(state.rtt, state.scan.aps, inner, rtt)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRequest(onRequest: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxSize().background(Gc.Bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Wi-Fi GOD", color = Gc.Cyan, fontSize = 32.sp, fontWeight = FontWeight.Black, fontFamily = Mono)
+        Text("Wi-Fi を観測するために権限が必要です", color = Gc.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "・位置情報（正確）: Android では SSID・BSSID と周辺 AP のスキャン結果、RTT 測距に位置情報の権限が必要です。\n" +
+                "・付近のデバイス: Android 13 以降で Wi-Fi のスキャンと RTT に必要です。\n\n" +
+                "データは端末の中だけで処理し、外部へ送るのは遅延測定（ゲートウェイと 1.1.1.1 への応答確認）だけです。",
+            color = Gc.Dim, fontSize = 13.sp,
+        )
+        ActionButton("権限を許可する", onRequest)
+        ActionButton("アプリの設定を開く", {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        })
+        Text("一度拒否した場合は「アプリの設定を開く」から許可してください。", color = Gc.Faint, fontSize = 11.sp)
+    }
+}
