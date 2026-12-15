@@ -1,5 +1,10 @@
 package io.github.mashishiii.wifigod.ui.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.testTag
+import io.github.mashishiii.wifigod.data.glossary.Level
+import io.github.mashishiii.wifigod.data.glossary.Term
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +49,7 @@ object Gc {
     val Red = Color(0xFFFF4D4D)
     val Blue = Color(0xFF4DA3FF)
     val Magenta = Color(0xFFD46BFF)
+    val Orange = Color(0xFFFF8A3D)
 
     /** AP ごとの線の色。 */
     val Palette = listOf(
@@ -87,7 +94,7 @@ fun WifiGodTheme(content: @Composable () -> Unit) {
 
 /** 枠付きのパネル。 */
 @Composable
-fun Panel(modifier: Modifier = Modifier, title: String? = null, right: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, title: String? = null, right: String? = null, help: List<Term> = emptyList(), content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .fillMaxWidth()
@@ -99,7 +106,9 @@ fun Panel(modifier: Modifier = Modifier, title: String? = null, right: String? =
     ) {
         if (title != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Gc.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(title, color = Gc.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                help.forEach { HelpMark(it, Modifier.padding(start = 4.dp)) }
+                Spacer(Modifier.weight(1f))
                 if (right != null) Text(right, color = Gc.Dim, fontSize = 11.sp, fontFamily = Mono)
             }
         }
@@ -109,9 +118,12 @@ fun Panel(modifier: Modifier = Modifier, title: String? = null, right: String? =
 
 /** ラベルと値の 1 行。 */
 @Composable
-fun InfoRow(label: String, value: String?, valueColor: Color = Gc.Text) {
+fun InfoRow(label: String, value: String?, valueColor: Color = Gc.Text, help: Term? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Gc.Dim, fontSize = 12.sp, modifier = Modifier.weight(0.38f))
+        Row(Modifier.weight(0.38f), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Gc.Dim, fontSize = 12.sp)
+            if (help != null) HelpMark(help, Modifier.padding(start = 4.dp))
+        }
         Text(
             value ?: "---", color = if (value == null) Gc.Faint else valueColor, fontSize = 13.sp, fontFamily = Mono,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.62f),
@@ -184,3 +196,34 @@ fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 }
 
 fun fmtMs(v: Double?): String? = v?.let { if (it < 10) "%.1f".format(it) else "%.0f".format(it) }
+
+/** ？ をタップしたときに用語タブへ飛ばす処理（AppContent が入れる）。 */
+val LocalHelp = staticCompositionLocalOf<(Term) -> Unit> { {} }
+
+/** 数値の横に置く小さな ？。タップで用語タブの該当項目へ。 */
+@Composable
+fun HelpMark(term: Term, modifier: Modifier = Modifier) {
+    val onHelp = LocalHelp.current
+    Text(
+        "？",
+        color = Gc.Dim,
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .border(1.dp, Gc.Faint, androidx.compose.foundation.shape.CircleShape)
+            .clickable { onHelp(term) }
+            .testTag("help-" + term.name)
+            .padding(horizontal = 4.dp, vertical = 0.dp),
+    )
+}
+
+/** 段階の色。 */
+fun levelColor(level: Level?): Color = when (level) {
+    Level.EXCELLENT -> Gc.Green
+    Level.GOOD -> Gc.Lime
+    Level.FAIR -> Gc.Amber
+    Level.POOR -> Gc.Orange
+    Level.BAD -> Gc.Red
+    null -> Gc.Dim
+}

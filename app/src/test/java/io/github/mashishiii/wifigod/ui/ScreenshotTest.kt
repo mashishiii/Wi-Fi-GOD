@@ -1,5 +1,8 @@
 package io.github.mashishiii.wifigod.ui
 
+import io.github.mashishiii.wifigod.data.glossary.Term
+import io.github.mashishiii.wifigod.ui.glossary.GlossaryTarget
+import io.github.mashishiii.wifigod.ui.mobile.MobileUiState
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -30,9 +33,11 @@ class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private val dir = System.getProperty("shotsDir")?.let(::File)
 
-    private fun shot(name: String, tab: Tab, state: WifiUiState = SampleData.state, opts: NearbyOptions = NearbyOptions(), speed: SpeedUiState = SpeedUiState()) {
+    private fun shot(name: String, tab: Tab, state: WifiUiState = SampleData.state, opts: NearbyOptions = NearbyOptions(), speed: SpeedUiState = SpeedUiState(), mobile: MobileUiState = MobileUiState(), target: GlossaryTarget? = null) {
         assumeTrue("shotsDir 未指定", dir != null)
-        rule.setContent { WifiGodTheme { AppContent(state, tab, {}, opts, speed = speed) } }
+        rule.setContent { WifiGodTheme { AppContent(state, tab, {}, opts, speed = speed, mobile = mobile, initialGlossaryTarget = target) } }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(2000) // 用語タブの自動スクロールを終わらせる
         rule.waitForIdle()
         dir!!.mkdirs()
         File(dir, "${name}.png").outputStream().use {
@@ -63,5 +68,17 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun speedRunningScreen() = shot("v0.2-speed-running-folded", Tab.SPEED, speed = SpeedSampleData.running)
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedRunningUnfolded() = shot("v0.2-speed-running-unfolded", Tab.SPEED, speed = SpeedSampleData.running)
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedResultUnfolded() = shot("v0.2-speed-result-unfolded", Tab.SPEED, speed = SpeedSampleData.result)
+    // v0.3 モバイル・用語・タブバー（模擬データ）
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun mobileNsa() = shot("v0.3-mobile-nsa-folded", Tab.MOBILE, mobile = MobileSampleData.nsa)
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi") fun mobileNsaFull() = shot("v0.3-mobile-nsa-folded-full", Tab.MOBILE, mobile = MobileSampleData.nsa)
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi") fun mobileSim2Full() = shot("v0.3-mobile-sim2-folded-full", Tab.MOBILE, mobile = MobileSampleData.sim2)
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun mobileDenied() = shot("v0.3-mobile-permission-folded", Tab.MOBILE, mobile = MobileSampleData.denied)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun mobileUnfolded() = shot("v0.3-mobile-nsa-unfolded", Tab.MOBILE, mobile = MobileSampleData.nsa)
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun glossaryTop() = shot("v0.3-glossary-folded", Tab.GLOSSARY)
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun glossaryRsrp() = shot("v0.3-glossary-rsrp-folded", Tab.GLOSSARY, target = GlossaryTarget(Term.RSRP))
+    @Test @Config(qualifiers = "w411dp-h1400dp-xxhdpi") fun glossaryPhy() = shot("v0.3-glossary-phy-folded", Tab.GLOSSARY, target = GlossaryTarget(Term.PHY_RATE))
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun glossaryUnfolded() = shot("v0.3-glossary-unfolded", Tab.GLOSSARY, target = GlossaryTarget(Term.RSRQ))
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun gaugeHelpFolded() = shot("v0.3-gauge-help-tabbar-folded", Tab.GAUGE)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun gaugeHelpUnfolded() = shot("v0.3-gauge-help-tabbar-unfolded", Tab.GAUGE)
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedHistoryUnfolded() = shot("v0.2-speed-history-unfolded", Tab.SPEED, speed = SpeedSampleData.historyState)
 }

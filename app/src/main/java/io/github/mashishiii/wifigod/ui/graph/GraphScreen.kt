@@ -1,5 +1,6 @@
 package io.github.mashishiii.wifigod.ui.graph
 
+import io.github.mashishiii.wifigod.data.glossary.Term
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,13 +56,13 @@ fun GraphScreen(history: List<Sample>, padding: PaddingValues) {
         val latMax = niceMax(lat.flatMap { it.values }.filterNotNull().maxOrNull(), 50f, 10f)
         val last = history.lastOrNull()
         val rssiPanel = @Composable { m: Modifier ->
-            ChartPanel(m.testTag(TAG_GRAPH_RSSI), "RSSI (dBm)", last?.rssi?.let { "${it} dBm" }, rssi, -100f, -30f, 10f)
+            ChartPanel(m.testTag(TAG_GRAPH_RSSI), Term.RSSI, "RSSI (dBm)", last?.rssi?.let { "${it} dBm" }, rssi, -100f, -30f, 10f)
         }
         val linkPanel = @Composable { m: Modifier ->
-            ChartPanel(m.testTag(TAG_GRAPH_LINK), "リンク速度 (Mbps)", last?.let { "Tx ${it.txMbps ?: "-"} / Rx ${it.rxMbps ?: "-"}" }, link, 0f, linkMax, linkMax / 4)
+            ChartPanel(m.testTag(TAG_GRAPH_LINK), Term.LINK_SPEED, "リンク速度 (Mbps)", last?.let { "Tx ${it.txMbps ?: "-"} / Rx ${it.rxMbps ?: "-"}" }, link, 0f, linkMax, linkMax / 4)
         }
         val latPanel = @Composable { m: Modifier ->
-            ChartPanel(m.testTag(TAG_GRAPH_LATENCY), "遅延 (ms)", last?.let { "GW ${it.gatewayMs?.let { v -> "%.0f".format(v) } ?: "-"} / 外 ${it.externalMs?.let { v -> "%.0f".format(v) } ?: "-"}" }, lat, 0f, latMax, latMax / 5)
+            ChartPanel(m.testTag(TAG_GRAPH_LATENCY), Term.LATENCY, "遅延 (ms)", last?.let { "GW ${it.gatewayMs?.let { v -> "%.0f".format(v) } ?: "-"} / 外 ${it.externalMs?.let { v -> "%.0f".format(v) } ?: "-"}" }, lat, 0f, latMax, latMax / 5)
         }
         if (maxWidth >= 600.dp) {
             Row(Modifier.fillMaxSize().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -86,8 +87,8 @@ fun GraphScreen(history: List<Sample>, padding: PaddingValues) {
 fun niceMax(v: Float?, floor: Float, step: Float): Float = maxOf(floor, ceil(((v ?: 0f) * 1.1f) / step) * step)
 
 @Composable
-private fun ChartPanel(modifier: Modifier, title: String, now: String?, series: List<Series>, yMin: Float, yMax: Float, yStep: Float) {
-    Panel(modifier, title = title, right = now) {
+private fun ChartPanel(modifier: Modifier, help: Term, title: String, now: String?, series: List<Series>, yMin: Float, yMax: Float, yStep: Float) {
+    Panel(modifier, title = title, right = now, help = listOf(help)) {
         LineChart(series, yMin, yMax, yStep, Modifier.fillMaxWidth().height(150.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             series.forEach { Text("━ ${it.label}", color = it.color, fontSize = 11.sp) }

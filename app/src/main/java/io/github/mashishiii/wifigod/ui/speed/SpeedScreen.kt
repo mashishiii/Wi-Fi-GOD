@@ -1,5 +1,6 @@
 package io.github.mashishiii.wifigod.ui.speed
 
+import io.github.mashishiii.wifigod.data.glossary.Term
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -246,7 +247,7 @@ private fun MeterPanel(state: SpeedUiState, conn: ConnectionInfo) {
     val max = SpeedMath.scaleMax(link?.toDouble(), peak, value)
     val color = dir?.let { dirColor(it) } ?: results.lastOrNull()?.let { dirColor(it.direction) } ?: Gc.Dim
     val right = if (state.running && dir != null) "${dir.arrow} ${dir.label}  ${state.elapsedSec.toInt()} / ${state.settings.durationSec} 秒" else "上限 ${max.toInt()} Mbps"
-    Panel(Modifier.testTag(TAG_SPEED_GAUGE), title = "スループット", right = right) {
+    Panel(Modifier.testTag(TAG_SPEED_GAUGE), title = "スループット", right = right, help = listOf(Term.LINK_SPEED)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.55f), contentAlignment = Alignment.BottomCenter) {
             MbpsMeter(value, max, link?.toDouble(), color, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 4.dp)) {
@@ -393,7 +394,7 @@ private fun ResultPanel(state: SpeedUiState) {
     val (results, radio) = shown(state)
     val rec = if (state.running || state.results.isNotEmpty()) null else state.last ?: state.history.firstOrNull()
     val right = rec?.let { "前回: ${it.placeLabel} ${fmtTime(it.timeMs)}" }
-    Panel(Modifier.testTag(TAG_SPEED_RESULT), title = "結果", right = right) {
+    Panel(Modifier.testTag(TAG_SPEED_RESULT), title = "結果", right = right, help = listOf(Term.IPERF)) {
         if (results.isEmpty()) {
             Text(if (state.running) "測定が終わると、ここに平均・最大・最小が出ます。" else "まだ測定していません。サーバーの IP を入れて「測定開始」を押してください。", color = Gc.Dim, fontSize = 12.sp)
         }

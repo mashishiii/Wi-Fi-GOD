@@ -1,5 +1,6 @@
 package io.github.mashishiii.wifigod.ui.rtt
 
+import io.github.mashishiii.wifigod.data.glossary.Term
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,7 +80,7 @@ fun RttScreen(rtt: RttUiState, aps: List<ApInfo>, padding: PaddingValues, action
 @Composable
 private fun ResultPanel(rtt: RttUiState, target: ApInfo?, actions: RttActions) {
     val m = rtt.last
-    Panel(Modifier.testTag(TAG_RTT_RESULT), title = "測距結果", right = if (rtt.continuous) "連続測距中" else null) {
+    Panel(Modifier.testTag(TAG_RTT_RESULT), title = "測距結果", help = listOf(Term.RTT), right = if (rtt.continuous) "連続測距中" else null) {
         if (!rtt.available) Text("RTT が今は使えません。Wi-Fi と位置情報をオンにしてください。", color = Gc.Amber, fontSize = 12.sp)
         Text(target?.let { "対象: ${it.ssid}  (${it.bssid})" } ?: "対象: 下の一覧から AP を選んでください", color = Gc.Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp)) {
@@ -90,7 +91,7 @@ private fun ResultPanel(rtt: RttUiState, target: ApInfo?, actions: RttActions) {
             m?.stdDevM?.let { "± %.2f m".format(it) } ?: "± --- m",
             color = Gc.Amber, fontSize = 18.sp, fontFamily = Mono, modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        InfoRow("RSSI", m?.rssi?.let { "${it} dBm" }, rssiColor(m?.rssi))
+        InfoRow("RSSI", m?.rssi?.let { "${it} dBm" }, rssiColor(m?.rssi), help = Term.RSSI)
         InfoRow("成功 / 試行", m?.takeIf { it.ok }?.let { "${it.successes} / ${it.attempts} 回（1 バースト）" })
         InfoRow("セッション", if (rtt.sessionTotal > 0) "${rtt.sessionOk} / ${rtt.sessionTotal} 回成功" else null)
         InfoRow("方式", target?.rttMethod ?: m?.method)

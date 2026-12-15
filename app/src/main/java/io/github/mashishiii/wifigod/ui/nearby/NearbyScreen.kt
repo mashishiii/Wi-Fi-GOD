@@ -1,5 +1,6 @@
 package io.github.mashishiii.wifigod.ui.nearby
 
+import io.github.mashishiii.wifigod.data.glossary.Term
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -125,7 +126,7 @@ private fun ScanPanel(scan: ScanUiState, onScan: () -> Unit) {
 @Composable
 private fun GraphPanel(aps: List<ApInfo>, opts: NearbyOptions, onOptions: (NearbyOptions) -> Unit) {
     val inBand = aps.filter { it.band == opts.graphBand }
-    Panel(Modifier.testTag(TAG_CHANNEL_GRAPH), title = "チャネル重なり", right = "${inBand.size} AP") {
+    Panel(Modifier.testTag(TAG_CHANNEL_GRAPH), title = "チャネル重なり", help = listOf(Term.CHANNEL), right = "${inBand.size} AP") {
         Segmented(GRAPH_BANDS.map { it.label }, GRAPH_BANDS.indexOf(opts.graphBand), { onOptions(opts.copy(graphBand = GRAPH_BANDS[it])) })
         ChannelGraph(inBand, opts.graphBand, Modifier.fillMaxWidth().height(210.dp))
     }
@@ -192,7 +193,7 @@ fun ChannelGraph(aps: List<ApInfo>, band: Band, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ApListPanel(list: List<ApInfo>, opts: NearbyOptions, rttTarget: String?, actions: NearbyActions) {
-    Panel(Modifier.testTag(TAG_AP_LIST), title = "周辺 AP", right = "${list.size} 件") {
+    Panel(Modifier.testTag(TAG_AP_LIST), title = "周辺 AP", help = listOf(Term.QBSS, Term.KVR), right = "${list.size} 件") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Segmented(BandFilter.entries.map { it.label }, opts.filter.ordinal, { actions.onOptions(opts.copy(filter = BandFilter.entries[it])) })
             Segmented(SortOrder.entries.map { it.label }, opts.order.ordinal, { actions.onOptions(opts.copy(order = SortOrder.entries[it])) })

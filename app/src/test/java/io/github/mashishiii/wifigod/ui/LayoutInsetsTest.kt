@@ -1,5 +1,14 @@
 package io.github.mashishiii.wifigod.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import io.github.mashishiii.wifigod.data.glossary.Term
+import io.github.mashishiii.wifigod.ui.glossary.*
+import io.github.mashishiii.wifigod.ui.mobile.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -49,13 +58,16 @@ class LayoutInsetsTest {
         Tab.NEARBY to listOf(TAG_SCAN, TAG_CHANNEL_GRAPH, TAG_AP_LIST),
         Tab.RTT to listOf(TAG_RTT_RESULT, TAG_RTT_TARGETS),
         Tab.SPEED to listOf(TAG_SPEED_SETTINGS, TAG_SPEED_GAUGE, TAG_SPEED_CHART, TAG_SPEED_RESULT),
+        Tab.MOBILE to listOf(TAG_MOBILE_SIM, TAG_MOBILE_METER, TAG_MOBILE_SERVING, TAG_MOBILE_GRAPH, TAG_MOBILE_NEIGHBORS, TAG_MOBILE_NOTE),
+        Tab.GLOSSARY to listOf(TAG_GLOSSARY_INDEX, glossaryTag(Term.RSSI), TAG_PHY, glossaryTag(Term.CA), TAG_CELL_PEAK),
     )
 
     private fun check(state: WifiUiState = SampleData.state) {
         var tab by mutableStateOf(Tab.GAUGE)
-        rule.setContent { WifiGodTheme { AppContent(state, tab, { tab = it }) } }
+        rule.setContent { WifiGodTheme { AppContent(state, tab, { tab = it }, mobile = MobileSampleData.nsa) } }
         for ((t, list) in tags) {
-            rule.onNodeWithTag("nav-${t.name}").performClick()
+            // 7 タブは折りたたみ時に横スクロールなので、見える位置まで寄せてから押す
+            clickNav(t)
             rule.waitForIdle()
             assertEquals(t, tab)
             val navTop = rule.onNodeWithTag("nav-${t.name}").fetchSemanticsNode().positionInRoot.y
@@ -118,4 +130,86 @@ class LayoutInsetsTest {
 
     @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
     fun speedGuideFolded() = checkSpeed(SpeedSampleData.guide, listOf(TAG_SPEED_GUIDE))
+
+    private fun clickNav(t: Tab) {
+        val node = rule.onNodeWithTag("nav-" + t.name)
+        try { node.performScrollTo() } catch (_: AssertionError) { /* 展開幅ではスクロールしない */ }
+        node.performClick()
+    }
+
+    private fun rightEdge(tag: String): Float {
+        val n = rule.onNodeWithTag(tag).fetchSemanticsNode()
+        return n.positionInRoot.x + n.size.width
+    }
+
+    /** ？ をタップすると用語タブの該当項目に飛ぶ。 */
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun helpMarkJumpsToGlossary() {
+        var tab by mutableStateOf(Tab.GAUGE)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, tab, { tab = it }) } }
+        rule.onNodeWithTag("help-RSSI").performClick()
+        rule.waitForIdle()
+        assertEquals(Tab.GLOSSARY, tab)
+        rule.onNodeWithTag(glossaryTag(Term.RSSI)).assertIsDisplayed()
+        rule.onNodeWithTag("nav-GLOSSARY").assertIsSelected()
+    }
+
+    /** モバイルタブの ？（SINR）から、下の方にある SINR の項目まで自動でスクロールする。 */
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun helpMarkScrollsToCellularEntry() {
+        var tab by mutableStateOf(Tab.MOBILE)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, tab, { tab = it }, mobile = MobileSampleData.nsa) } }
+        rule.onAllNodesWithTag("help-SINR")[0].performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        assertEquals(Tab.GLOSSARY, tab)
+        rule.onNodeWithTag(glossaryTag(Term.SINR)).assertIsDisplayed()
+    }
+
+    /** 折りたたみ幅では 7 タブが入らないので横スクロール。選んだタブは見える位置に来る。 */
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun tabBarScrollsOnNarrowScreen() {
+        var tab by mutableStateOf(Tab.GAUGE)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, tab, { tab = it }) } }
+        val bar = rule.onNodeWithTag(TAG_TAB_BAR).fetchSemanticsNode().boundsInRoot
+        assertTrue("最初は 用語 タブが画面外にはみ出している", rightEdge("nav-GLOSSARY") > bar.right + 1f)
+        tab = Tab.GLOSSARY
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        val left = rule.onNodeWithTag("nav-GLOSSARY").fetchSemanticsNode().positionInRoot.x
+        assertTrue("選ぶと見える位置までスクロールする", rightEdge("nav-GLOSSARY") <= bar.right + 1f && left >= bar.left - 1f)
+    }
+
+    /** 展開幅では 7 タブが均等に並び、スクロールしない。 */
+    @Test @Config(qualifiers = "w841dp-h650dp-xhdpi")
+    fun tabBarFitsOnWideScreen() {
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.GAUGE, {}) } }
+        val bar = rule.onNodeWithTag(TAG_TAB_BAR).fetchSemanticsNode().boundsInRoot
+        Tab.entries.forEach { t ->
+            val left = rule.onNodeWithTag("nav-" + t.name).fetchSemanticsNode().positionInRoot.x
+            assertTrue(t.name, left >= bar.left - 1f && rightEdge("nav-" + t.name) <= bar.right + 1f)
+        }
+    }
+
+    /** 電話の権限が無い・拒否されたときも、案内と各パネルが隠れない。 */
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun mobilePermissionDenied() {
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.MOBILE, {}, mobile = MobileSampleData.denied) } }
+        val navTop = rule.onNodeWithTag("nav-MOBILE").fetchSemanticsNode().positionInRoot.y
+        for (tag in listOf(TAG_MOBILE_PERMISSION, TAG_MOBILE_SERVING, TAG_MOBILE_NOTE)) {
+            rule.onNodeWithTag(tag).performScrollTo()
+            rule.waitForIdle()
+            assertTrue(tag, rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom <= navTop + 0.5f)
+        }
+        rule.onNodeWithText("アプリの設定を開く").assertExists()
+    }
+
+    /** モバイル（展開時 2 段組み）。 */
+    @Test @Config(qualifiers = "w841dp-h650dp-xhdpi")
+    fun mobileUnfolded() {
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.MOBILE, {}, mobile = MobileSampleData.sim2) } }
+        val meter = rule.onNodeWithTag(TAG_MOBILE_METER).fetchSemanticsNode().boundsInRoot
+        val graph = rule.onNodeWithTag(TAG_MOBILE_GRAPH).fetchSemanticsNode().boundsInRoot
+        assertTrue("メーターとグラフが左右に並ぶ", graph.left >= meter.right)
+    }
 }

@@ -38,6 +38,15 @@ import io.github.mashishiii.wifigod.ui.graph.GraphScreen
 import io.github.mashishiii.wifigod.ui.nearby.NearbyActions
 import io.github.mashishiii.wifigod.ui.nearby.NearbyOptions
 import io.github.mashishiii.wifigod.ui.nearby.NearbyScreen
+import io.github.mashishiii.wifigod.ui.mobile.MobileActions
+import io.github.mashishiii.wifigod.ui.mobile.MobileScreen
+import io.github.mashishiii.wifigod.ui.mobile.MobileUiState
+import io.github.mashishiii.wifigod.ui.mobile.MobileViewModel
+import io.github.mashishiii.wifigod.ui.glossary.GlossaryScreen
+import io.github.mashishiii.wifigod.ui.glossary.GlossaryTarget
+import io.github.mashishiii.wifigod.ui.theme.LocalHelp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import io.github.mashishiii.wifigod.ui.speed.SpeedActions
 import io.github.mashishiii.wifigod.ui.speed.SpeedScreen
 import io.github.mashishiii.wifigod.ui.speed.SpeedUiState
@@ -51,6 +60,7 @@ import io.github.mashishiii.wifigod.ui.theme.Mono
 
 @Composable
 fun MainScreen(vm: WifiViewModel) {
+    val context = LocalContext.current
     var granted by remember { mutableStateOf(vm.hasPermission()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = vm.hasPermission()
@@ -64,6 +74,12 @@ fun MainScreen(vm: WifiViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speedVm: SpeedViewModel = viewModel()
     val speed by speedVm.state.collectAsStateWithLifecycle()
+    val mobileVm: MobileViewModel = viewModel()
+    val mobile by mobileVm.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { mobileVm.stop() }
+    val phoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        mobileVm.onPermissionResult(denied = !ok)
+    }
 
     if (!granted) {
         PermissionRequest { launcher.launch(WifiMonitor.requiredPermissions()) }
@@ -71,6 +87,9 @@ fun MainScreen(vm: WifiViewModel) {
     }
     var tab by rememberSaveable { mutableStateOf(Tab.GAUGE) }
     var opts by remember { mutableStateOf(NearbyOptions()) }
+    // モバイルタブを開いている間だけセル情報を読む
+    LaunchedEffect(tab, granted) { if (tab == Tab.MOBILE && granted) mobileVm.start() else mobileVm.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (tab == Tab.MOBILE) mobileVm.start() }
     AppContent(
         state, tab, { tab = it }, opts,
         NearbyActions(
@@ -94,6 +113,17 @@ fun MainScreen(vm: WifiViewModel) {
             onClearSelection = speedVm::clearSelection,
             onDelete = speedVm::delete,
         ),
+        mobile,
+        MobileActions(
+            onSelectSim = mobileVm::selectSim,
+            onRequestPermission = { phoneLauncher.launch(android.Manifest.permission.READ_PHONE_STATE) },
+            onOpenSettings = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            },
+        ),
     )
 }
 
@@ -108,6 +138,30 @@ fun AppContent(
     rtt: RttActions = RttActions(),
     speed: SpeedUiState = SpeedUiState(),
     speedActions: SpeedActions = SpeedActions(),
+    mobile: MobileUiState = MobileUiState(),
+    mobileActions: MobileActions = MobileActions(),
+    initialGlossaryTarget: GlossaryTarget? = null,
+) {
+    // ？ をタップしたら用語タブの該当項目へ
+    var glossaryTarget by remember { mutableStateOf(initialGlossaryTarget) }
+    CompositionLocalProvider(LocalHelp provides { t -> glossaryTarget = GlossaryTarget(t, (glossaryTarget?.nonce ?: 0) + 1); onTab(Tab.GLOSSARY) }) {
+        AppBody(state, tab, onTab, opts, nearby, rtt, speed, speedActions, mobile, mobileActions, glossaryTarget)
+    }
+}
+
+@Composable
+private fun AppBody(
+    state: WifiUiState,
+    tab: Tab,
+    onTab: (Tab) -> Unit,
+    opts: NearbyOptions,
+    nearby: NearbyActions,
+    rtt: RttActions,
+    speed: SpeedUiState,
+    speedActions: SpeedActions,
+    mobile: MobileUiState,
+    mobileActions: MobileActions,
+    glossaryTarget: GlossaryTarget?,
 ) {
     val c = state.connection
     val status = if (c.connected) c.rssi?.let { "${it} dBm" } else "未接続"
@@ -127,6 +181,8 @@ fun AppContent(
                 Tab.NEARBY -> NearbyScreen(state.scan, opts, state.rtt.targetBssid, inner, nearby)
                 Tab.RTT -> RttScreen(state.rtt, state.scan.aps, inner, rtt)
                 Tab.SPEED -> SpeedScreen(speed, state.connection, inner, speedActions)
+                Tab.MOBILE -> MobileScreen(mobile, inner, mobileActions)
+                Tab.GLOSSARY -> GlossaryScreen(glossaryTarget, inner)
             }
         }
     }

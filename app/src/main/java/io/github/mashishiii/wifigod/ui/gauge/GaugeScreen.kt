@@ -1,5 +1,6 @@
 package io.github.mashishiii.wifigod.ui.gauge
 
+import io.github.mashishiii.wifigod.data.glossary.Term
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +81,7 @@ fun GaugeScreen(state: WifiUiState, padding: PaddingValues) {
 
 @Composable
 private fun MeterPanel(c: ConnectionInfo, min: Int?, max: Int?) {
-    Panel(Modifier.testTag(TAG_METER), title = "RSSI メーター", right = if (min != null && max != null) "最小 ${min} / 最大 ${max}" else null) {
+    Panel(Modifier.testTag(TAG_METER), title = "RSSI メーター", help = listOf(Term.RSSI), right = if (min != null && max != null) "最小 ${min} / 最大 ${max}" else null) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.55f), contentAlignment = Alignment.BottomCenter) {
             RssiMeter(c.rssi, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 4.dp)) {
@@ -171,7 +172,7 @@ private fun LatencyPanel(gw: LatencyStats, ext: LatencyStats, b: Bottleneck, gat
         Bottleneck.UPSTREAM, Bottleneck.WIFI -> Gc.Amber
         Bottleneck.WIFI_DOWN, Bottleneck.NO_INTERNET -> Gc.Red
     }
-    Panel(Modifier.testTag(TAG_LATENCY), title = "遅延モニター", right = "直近 ${maxOf(gw.attempts, ext.attempts)} 回") {
+    Panel(Modifier.testTag(TAG_LATENCY), title = "遅延モニター", help = listOf(Term.LATENCY), right = "直近 ${maxOf(gw.attempts, ext.attempts)} 回") {
         Row(Modifier.fillMaxWidth()) {
             Text("", modifier = Modifier.weight(0.3f))
             Text("ゲートウェイ", color = Gc.Dim, fontSize = 11.sp, modifier = Modifier.weight(0.35f))
@@ -214,9 +215,9 @@ private fun ConnectionPanel(c: ConnectionInfo) {
         InfoRow("BSSID", c.bssid)
         InfoRow("メーカー", c.vendor)
         InfoRow("周波数帯", c.band?.let { b -> "${b.label} / ${c.freqMhz} MHz" })
-        InfoRow("チャネル", c.channel?.let { "ch ${it} / ${WifiMath.widthLabel(c.widthCode)}" })
-        InfoRow("規格", c.standard?.let { WifiMath.standardLabel(it, c.band) })
-        InfoRow("リンク速度", if (c.txMbps == null && c.rxMbps == null) null else "Tx ${c.txMbps ?: "-"} / Rx ${c.rxMbps ?: "-"} Mbps")
+        InfoRow("チャネル", c.channel?.let { "ch ${it} / ${WifiMath.widthLabel(c.widthCode)}" }, help = Term.CHANNEL)
+        InfoRow("規格", c.standard?.let { WifiMath.standardLabel(it, c.band) }, help = Term.PHY_RATE)
+        InfoRow("リンク速度", if (c.txMbps == null && c.rxMbps == null) null else "Tx ${c.txMbps ?: "-"} / Rx ${c.rxMbps ?: "-"} Mbps", help = Term.LINK_SPEED)
         InfoRow("IP アドレス", c.ip)
         InfoRow("ゲートウェイ", c.gateway)
     }
