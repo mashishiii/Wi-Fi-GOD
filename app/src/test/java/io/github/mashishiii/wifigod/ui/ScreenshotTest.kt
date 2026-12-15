@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onRoot
 import io.github.mashishiii.wifigod.data.Band
 import io.github.mashishiii.wifigod.data.WifiUiState
 import io.github.mashishiii.wifigod.ui.nearby.NearbyOptions
+import io.github.mashishiii.wifigod.ui.speed.SpeedUiState
 import io.github.mashishiii.wifigod.ui.theme.WifiGodTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -29,9 +30,9 @@ class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private val dir = System.getProperty("shotsDir")?.let(::File)
 
-    private fun shot(name: String, tab: Tab, state: WifiUiState = SampleData.state, opts: NearbyOptions = NearbyOptions()) {
+    private fun shot(name: String, tab: Tab, state: WifiUiState = SampleData.state, opts: NearbyOptions = NearbyOptions(), speed: SpeedUiState = SpeedUiState()) {
         assumeTrue("shotsDir 未指定", dir != null)
-        rule.setContent { WifiGodTheme { AppContent(state, tab, {}, opts) } }
+        rule.setContent { WifiGodTheme { AppContent(state, tab, {}, opts, speed = speed) } }
         rule.waitForIdle()
         dir!!.mkdirs()
         File(dir, "${name}.png").outputStream().use {
@@ -52,4 +53,15 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun nearbyUnfolded() =
         shot("v0.1-nearby-6ghz-unfolded", Tab.NEARBY, opts = NearbyOptions(graphBand = Band.GHZ_6))
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun rttUnfolded() = shot("v0.1-rtt-unfolded", Tab.RTT)
+
+    // v0.2 スピード（模擬データ）
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun speedIdle() = shot("v0.2-speed-idle-folded", Tab.SPEED, speed = SpeedSampleData.idle)
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun speedRunning() = shot("v0.2-speed-running-folded-full", Tab.SPEED, speed = SpeedSampleData.running)
+    @Test @Config(qualifiers = "w411dp-h1900dp-xxhdpi") fun speedResult() = shot("v0.2-speed-result-folded-full", Tab.SPEED, speed = SpeedSampleData.result)
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun speedHistory() = shot("v0.2-speed-history-folded", Tab.SPEED, speed = SpeedSampleData.historyState)
+    @Test @Config(qualifiers = "w411dp-h1800dp-xxhdpi") fun speedGuide() = shot("v0.2-speed-guide-folded-full", Tab.SPEED, speed = SpeedSampleData.guide)
+    @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun speedRunningScreen() = shot("v0.2-speed-running-folded", Tab.SPEED, speed = SpeedSampleData.running)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedRunningUnfolded() = shot("v0.2-speed-running-unfolded", Tab.SPEED, speed = SpeedSampleData.running)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedResultUnfolded() = shot("v0.2-speed-result-unfolded", Tab.SPEED, speed = SpeedSampleData.result)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedHistoryUnfolded() = shot("v0.2-speed-history-unfolded", Tab.SPEED, speed = SpeedSampleData.historyState)
 }

@@ -5,15 +5,19 @@ Network Cell Info 風の「計器感」で、**Wi-Fi の観測に特化**した 
 
 - 対応: Android 11（API 30）以上。開発・確認は Pixel Fold（Android 17）
 - 配布: [GitHub Releases](https://github.com/mashishiii/Wi-Fi-GOD/releases) の APK のみ（Google Play にはありません）
-- データはすべて端末内で処理します。外部に出るのは遅延測定（ゲートウェイと `1.1.1.1` への応答確認）だけです
+- データはすべて端末内で処理します。外部に出るのは遅延測定（ゲートウェイと `1.1.1.1` への応答確認）と、自分で指定した LAN 内 iperf3 サーバーへの速度測定だけです
 
 | ゲージ | グラフ | 周辺＆チャネル | RTT 測距 |
 |---|---|---|---|
 | ![](docs/screenshots/v0.1-gauge-folded.png) | ![](docs/screenshots/v0.1-graph-folded.png) | ![](docs/screenshots/v0.1-nearby-folded.png) | ![](docs/screenshots/v0.1-rtt-folded.png) |
 
-※ 画像はサンプルデータで描いた模擬画面です。
+| スピード（待機） | スピード（測定中） | スピード（履歴・比較） | サーバーの立て方 |
+|---|---|---|---|
+| ![](docs/screenshots/v0.2-speed-idle-folded.png) | ![](docs/screenshots/v0.2-speed-running-folded.png) | ![](docs/screenshots/v0.2-speed-history-folded.png) | ![](docs/screenshots/v0.2-speed-guide-folded-full.png) |
 
-## 機能（v0.1）
+※ 画像はサンプルデータで描いた模擬画面です（実機のキャプチャではありません）。
+
+## 機能
 
 ### ゲージ
 - 接続中 Wi-Fi の RSSI（-100〜-30 dBm）を 1 秒ごとにアナログメーターで表示（強・良・中・弱で色分け）
@@ -36,6 +40,50 @@ Network Cell Info 風の「計器感」で、**Wi-Fi の観測に特化**した 
 - 802.11mc / 802.11az 対応 AP までの距離を `WifiRttManager` で実測（距離・標準偏差・RSSI・成功 / 試行回数・方式）
 - 単発 / 連続（1 秒・2 秒間隔）。周辺タブの「RTT」バッジから対象を選べます
 
+### スピード（v0.2〜）
+- LAN 内の **iperf3 サーバーまでの TCP スループット**を測ります。サーバーをルーターに**有線**でつないでおけば、結果はほぼ「スマホ〜ルーター間の Wi-Fi 区間の実力」です
+- 方向: 下り（サーバー → スマホ、iperf3 の `-R`）/ 上り（スマホ → サーバー）/ 両方（下り → 上りの順）。時間 5 / 10 / 30 秒、同時接続 1 / 4 / 8
+- 測定中は 1 秒ごとの Mbps の折れ線グラフと針メーター（▲ はリンク速度）。キャンセル可
+- 結果: 平均・最大・最小 Mbps と TCP 再送回数。測定中の電波（SSID / RSSI / チャネル・帯域幅 / Wi-Fi 規格 / Tx・Rx リンク速度）も記録し、**効率 = 実測 ÷ リンク速度**（下りは Rx、上りは Tx と比較）を % で表示
+- 履歴に「リビング」「寝室」などの場所名を付けて保存（端末内、最新 200 件）。2 件以上選んで横並びで比較、1 件ずつ削除
+- サーバーに届かない（接続拒否・タイムアウト）ときは「サーバーの立て方」ガイドを表示
+- 相手は LAN 内のアドレス（192.168.x.x / 10.x.x.x / 172.16〜31.x.x / 169.254.x.x / fe80:: / fc00::/7、または LAN 内に解決される `.local` 名）だけ。入力欄にはゲートウェイのサブネットをヒントで出します
+
+## iperf3 サーバーの立て方
+
+スピードテストの相手として、**ルーターに LAN ケーブルでつないだ** PC か NAS で iperf3 をサーバーモードで動かします（相手も Wi-Fi だと、Wi-Fi 区間を 2 回測ることになります）。
+
+### Windows PC
+
+1. iperf3 の Windows 版を入手して、好きなフォルダに展開します（例: [ar51an/iperf3-win-builds](https://github.com/ar51an/iperf3-win-builds/releases)）
+2. そのフォルダで PowerShell を開いて、サーバーを起動します
+   ```powershell
+   .\iperf3.exe -s
+   ```
+3. **ファイアウォール**: 初回に出る「Windows セキュリティの重要な警告」で「プライベート ネットワーク」を許可します。出なかった・拒否してしまった場合は、管理者の PowerShell で TCP 5201 の受信を許可します
+   ```powershell
+   New-NetFirewallRule -DisplayName iperf3 -Direction Inbound -Protocol TCP -LocalPort 5201 -Action Allow -Profile Private
+   ```
+   （有線の接続が「パブリック ネットワーク」になっていると届きません。設定 → ネットワークとインターネット → イーサネット で「プライベート」にしてください）
+4. `ipconfig` を実行して、「イーサネット アダプター」の **IPv4 アドレス**（例: `192.168.10.20`）をアプリに入れます
+
+### NAS
+
+- **Docker**（Synology の Container Manager、QNAP の Container Station なども同じイメージで OK）
+  ```sh
+  docker run -d --name iperf3 --restart unless-stopped -p 5201:5201 networkstatic/iperf3 -s
+  ```
+- **パッケージ**（Debian / Ubuntu 系）
+  ```sh
+  sudo apt install iperf3
+  iperf3 -s -D   # デーモンとして起動
+  ```
+- NAS の IP アドレスは NAS の管理画面かルーターの接続機器一覧で確認できます
+
+### アプリ側
+
+「スピード」タブでサーバーの IP（または `nas.local` のような名前）とポート `5201` を入れて「測定開始」。iperf3 サーバーは同時に 1 つの測定しか受けないので、「両方」は下り → 上りの順に続けて測ります。
+
 ## インストール
 
 1. [Releases](https://github.com/mashishiii/Wi-Fi-GOD/releases) から `wifi-god-vX.Y.Z.apk` をダウンロード
@@ -49,7 +97,7 @@ Network Cell Info 風の「計器感」で、**Wi-Fi の観測に特化**した 
 | 位置情報（正確） | Android の仕様で、SSID・BSSID・スキャン結果・RTT に必要 |
 | 付近のデバイス（Android 13+） | Wi-Fi スキャンと RTT に必要 |
 | Wi-Fi 状態の取得・変更 | 接続情報の取得と手動スキャン |
-| インターネット / ネットワーク状態 | 遅延測定とゲートウェイ取得 |
+| インターネット / ネットワーク状態 | 遅延測定・ゲートウェイ取得・LAN 内 iperf3 サーバーへの速度測定 |
 
 ## 知っておきたい制限
 
@@ -58,6 +106,8 @@ Network Cell Info 風の「計器感」で、**Wi-Fi の観測に特化**した 
 - **帯域幅**は接続情報からは取れないため、接続中 AP に一致するスキャン結果から表示します（スキャン前は `---`）
 - **遅延測定**は ping（ICMP）を使い、使えない端末では TCP 接続時間で代用します
 - **RTT** は端末と AP の両方が 802.11mc / az に対応している必要があります
+- **スピードテスト**は同梱の iperf3（arm64-v8a 用）を使うため、arm64 端末でだけ動きます。結果はサーバー側の性能（CPU・有線 LAN が 1GbE かどうか）にも左右されます。1GbE のサーバーなら上限はおよそ 940 Mbps です
+- **リンク速度**（Tx / Rx）は Android が報告する値で、アイドル時は低めに出ることがあります。効率は測定中に読んだ値（中央値）で計算します
 
 ## ビルド
 
@@ -68,9 +118,12 @@ Network Cell Info 風の「計器感」で、**Wi-Fi の観測に特化**した 
 ```
 
 - Kotlin / Jetpack Compose、AGP 9.5.3、Gradle 9.6.0、JDK 17、minSdk 30、targetSdk 37
+- iperf3 は `third_party/iperf3/build-android.sh` で NDK r29 を使って arm64-v8a 向けにビルドし、`app/src/main/jniLibs/arm64-v8a/libiperf3.so` として同梱しています（`useLegacyPackaging = true` で `nativeLibraryDir` に展開して子プロセスとして実行）
 - `v*` タグを push すると GitHub Actions が署名済み APK を作って Releases に公開します
 
 ## クレジット
+
+- **iperf3** 3.22.1（[esnet/iperf](https://github.com/esnet/iperf)）を同梱しています。Copyright (c) 2014-2026, The Regents of the University of California, through Lawrence Berkeley National Laboratory。BSD 系ライセンスで、cJSON（MIT）などのコードを含みます。全文は [third_party/iperf3/LICENSE](third_party/iperf3/LICENSE) と、アプリの「スピード → サーバーの立て方 → ライセンス全文を表示」にあります
 
 - OUI 辞書（`app/src/main/assets/oui.txt`）は IEEE の公開データをまとめた [Wireshark の manuf](https://www.wireshark.org/download/automated/data/manuf) から、主要メーカー分を抜き出したものです
 

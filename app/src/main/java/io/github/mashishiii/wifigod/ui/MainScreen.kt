@@ -38,6 +38,11 @@ import io.github.mashishiii.wifigod.ui.graph.GraphScreen
 import io.github.mashishiii.wifigod.ui.nearby.NearbyActions
 import io.github.mashishiii.wifigod.ui.nearby.NearbyOptions
 import io.github.mashishiii.wifigod.ui.nearby.NearbyScreen
+import io.github.mashishiii.wifigod.ui.speed.SpeedActions
+import io.github.mashishiii.wifigod.ui.speed.SpeedScreen
+import io.github.mashishiii.wifigod.ui.speed.SpeedUiState
+import io.github.mashishiii.wifigod.ui.speed.SpeedViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mashishiii.wifigod.ui.rtt.RttActions
 import io.github.mashishiii.wifigod.ui.rtt.RttScreen
 import io.github.mashishiii.wifigod.ui.theme.ActionButton
@@ -57,6 +62,8 @@ fun MainScreen(vm: WifiViewModel) {
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.stop() }
     val state by vm.state.collectAsStateWithLifecycle()
+    val speedVm: SpeedViewModel = viewModel()
+    val speed by speedVm.state.collectAsStateWithLifecycle()
 
     if (!granted) {
         PermissionRequest { launcher.launch(WifiMonitor.requiredPermissions()) }
@@ -77,6 +84,16 @@ fun MainScreen(vm: WifiViewModel) {
             onToggleContinuous = vm::toggleContinuous,
             onInterval = vm::setRttInterval,
         ),
+        speed,
+        SpeedActions(
+            onSettings = speedVm::setSettings,
+            onStart = { speedVm.start { vm.state.value.connection } },
+            onCancel = speedVm::cancel,
+            onView = speedVm::setView,
+            onToggleSelect = speedVm::toggleSelect,
+            onClearSelection = speedVm::clearSelection,
+            onDelete = speedVm::delete,
+        ),
     )
 }
 
@@ -89,6 +106,8 @@ fun AppContent(
     opts: NearbyOptions = NearbyOptions(),
     nearby: NearbyActions = NearbyActions(),
     rtt: RttActions = RttActions(),
+    speed: SpeedUiState = SpeedUiState(),
+    speedActions: SpeedActions = SpeedActions(),
 ) {
     val c = state.connection
     val status = if (c.connected) c.rssi?.let { "${it} dBm" } else "未接続"
@@ -107,6 +126,7 @@ fun AppContent(
                 Tab.GRAPH -> GraphScreen(state.history, inner)
                 Tab.NEARBY -> NearbyScreen(state.scan, opts, state.rtt.targetBssid, inner, nearby)
                 Tab.RTT -> RttScreen(state.rtt, state.scan.aps, inner, rtt)
+                Tab.SPEED -> SpeedScreen(speed, state.connection, inner, speedActions)
             }
         }
     }
@@ -125,7 +145,7 @@ private fun PermissionRequest(onRequest: () -> Unit) {
         Text(
             "・位置情報（正確）: Android では SSID・BSSID と周辺 AP のスキャン結果、RTT 測距に位置情報の権限が必要です。\n" +
                 "・付近のデバイス: Android 13 以降で Wi-Fi のスキャンと RTT に必要です。\n\n" +
-                "データは端末の中だけで処理し、外部へ送るのは遅延測定（ゲートウェイと 1.1.1.1 への応答確認）だけです。",
+                "データは端末の中だけで処理し、外部へ送るのは遅延測定（ゲートウェイと 1.1.1.1 への応答確認）と、自分で指定した LAN 内 iperf3 サーバーへの速度測定だけです。",
             color = Gc.Dim, fontSize = 13.sp,
         )
         ActionButton("権限を許可する", onRequest)

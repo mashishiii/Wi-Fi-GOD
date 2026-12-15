@@ -27,6 +27,7 @@ enum class Tab(val label: String, val glyph: String, val title: String) {
     GRAPH("グラフ", "∿", "リアルタイムグラフ"),
     NEARBY("周辺", "▦", "周辺 AP ＆ チャネル"),
     RTT("RTT", "⌖", "RTT 測距"),
+    SPEED("スピード", "⇅", "スピードテスト（iperf3）"),
 }
 
 /** タイトルバーと下のタブ。中身には Scaffold の余白（ボトムナビ・システムバー分）を渡す。 */

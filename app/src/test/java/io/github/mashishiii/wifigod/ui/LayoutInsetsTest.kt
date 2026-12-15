@@ -20,6 +20,15 @@ import io.github.mashishiii.wifigod.ui.nearby.TAG_SCAN
 import io.github.mashishiii.wifigod.ui.rtt.TAG_RTT_RESULT
 import io.github.mashishiii.wifigod.ui.rtt.TAG_RTT_TARGETS
 import io.github.mashishiii.wifigod.ui.theme.WifiGodTheme
+import io.github.mashishiii.wifigod.ui.speed.SpeedActions
+import io.github.mashishiii.wifigod.ui.speed.SpeedUiState
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_CHART
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_COMPARE
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_GAUGE
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_GUIDE
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_HISTORY
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_RESULT
+import io.github.mashishiii.wifigod.ui.speed.TAG_SPEED_SETTINGS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +48,7 @@ class LayoutInsetsTest {
         Tab.GRAPH to listOf(TAG_GRAPH_RSSI, TAG_GRAPH_LINK, TAG_GRAPH_LATENCY),
         Tab.NEARBY to listOf(TAG_SCAN, TAG_CHANNEL_GRAPH, TAG_AP_LIST),
         Tab.RTT to listOf(TAG_RTT_RESULT, TAG_RTT_TARGETS),
+        Tab.SPEED to listOf(TAG_SPEED_SETTINGS, TAG_SPEED_GAUGE, TAG_SPEED_CHART, TAG_SPEED_RESULT),
     )
 
     private fun check(state: WifiUiState = SampleData.state) {
@@ -83,4 +93,29 @@ class LayoutInsetsTest {
         rule.setContent { WifiGodTheme { AppContent(SampleData.disconnected, Tab.RTT, {}) } }
         rule.onNodeWithTag(TAG_RTT_RESULT).assertExists()
     }
+
+    /** スピードタブ: 測定中・履歴・ガイドの各画面でもパネルがボトムナビに隠れない。 */
+    private fun checkSpeed(speed: SpeedUiState, tags: List<String>) {
+        var view by mutableStateOf(speed.view)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.SPEED, {}, speed = speed.copy(view = view), speedActions = SpeedActions(onView = { view = it })) } }
+        val navTop = rule.onNodeWithTag("nav-SPEED").fetchSemanticsNode().positionInRoot.y
+        for (tag in tags) {
+            rule.onNodeWithTag(tag).performScrollTo()
+            rule.waitForIdle()
+            val n = rule.onNodeWithTag(tag).fetchSemanticsNode()
+            assertTrue("SPEED/" + tag, n.boundsInRoot.bottom <= navTop + 0.5f && n.boundsInRoot.height > 0f)
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun speedRunningFolded() = checkSpeed(SpeedSampleData.running, listOf(TAG_SPEED_SETTINGS, TAG_SPEED_GAUGE, TAG_SPEED_CHART, TAG_SPEED_RESULT))
+
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun speedHistoryFolded() = checkSpeed(SpeedSampleData.historyState, listOf(TAG_SPEED_HISTORY, TAG_SPEED_COMPARE))
+
+    @Test @Config(qualifiers = "w841dp-h650dp-xhdpi")
+    fun speedHistoryUnfolded() = checkSpeed(SpeedSampleData.historyState, listOf(TAG_SPEED_HISTORY, TAG_SPEED_COMPARE))
+
+    @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
+    fun speedGuideFolded() = checkSpeed(SpeedSampleData.guide, listOf(TAG_SPEED_GUIDE))
 }

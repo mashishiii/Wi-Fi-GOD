@@ -8,7 +8,7 @@
     <!-- 手動スキャン（startScan） -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- ゲートウェイ / 1.1.1.1 への遅延測定 -->
+    <!-- ゲートウェイ / 1.1.1.1 への遅延測定、LAN 内 iperf3 サーバーへの速度測定 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13 以降の Wi-Fi スキャン・RTT -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />

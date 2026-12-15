@@ -1,10 +1,11 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // リリースビルドのバージョンは CI からタグ名を渡す: -PversionName=0.1.0 -PversionCode=12
-val appVersionName = providers.gradleProperty("versionName").getOrElse("0.1.0-dev")
+val appVersionName = providers.gradleProperty("versionName").getOrElse("0.2.0-dev")
 val appVersionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(1)
 
 // 署名情報は環境変数から読む。未設定ならリリースは未署名のまま（ローカルや PR のビルドを止めない）
@@ -57,6 +58,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // iperf3（jniLibs/arm64-v8a/libiperf3.so）を nativeLibraryDir に展開して実行できるようにする
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -82,6 +90,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.datastore.preferences)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

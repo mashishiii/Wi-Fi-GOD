@@ -117,7 +117,7 @@ Network Cell Info 風の「計器感」で、Wi-Fi の観測に特化した Andr
 
 - 方向ごとに 平均・最大・最小 Mbps と再送回数（TCP retransmits）を出す。
   - 平均は iperf3 の最終集計（受信側 `sum_received`）を使う。最大・最小は 1 秒ごとの値から、0.5 秒未満の端数区間を除いて求める。
-- 測定開始時の電波の状態を一緒に記録する: SSID、BSSID、RSSI、周波数・チャネル・帯域幅、Wi-Fi 規格（`getWifiStandard`）、リンク速度（Tx / Rx）。
+- 測定中の電波の状態を一緒に記録する（1 秒ごとに読み直し、リンク速度は測定中の中央値）: SSID、BSSID、RSSI、周波数・チャネル・帯域幅、Wi-Fi 規格（`getWifiStandard`）、リンク速度（Tx / Rx）。
 - 効率 = 実測平均 Mbps ÷ リンク速度 × 100（%）。下りは Rx リンク速度、上りは Tx リンク速度と比べる。リンク速度が取れないときは `---`。
 
 ## 6.5 履歴
