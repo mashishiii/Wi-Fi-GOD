@@ -80,5 +80,12 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun glossaryUnfolded() = shot("v0.3-glossary-unfolded", Tab.GLOSSARY, target = GlossaryTarget(Term.RSRQ))
     @Test @Config(qualifiers = "w411dp-h841dp-xxhdpi") fun gaugeHelpFolded() = shot("v0.3-gauge-help-tabbar-folded", Tab.GAUGE)
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun gaugeHelpUnfolded() = shot("v0.3-gauge-help-tabbar-unfolded", Tab.GAUGE)
+    // v0.3.1 理論速度・au のバンド表示（模擬データ）
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun gaugeTheoreticalFull() = shot("v0.3.1-gauge-theoretical-folded-full", Tab.GAUGE)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun gaugeTheoreticalUnfolded() = shot("v0.3.1-gauge-theoretical-unfolded", Tab.GAUGE)
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun gaugeFallbackFull() = shot("v0.3.1-gauge-theoretical-estimated-folded-full", Tab.GAUGE, state = SampleData.state.copy(connection = SampleData.connection.copy(maxSupportedTxMbps = null, maxSupportedRxMbps = null)))
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun gaugeDisconnectedFull() = shot("v0.3.1-gauge-disconnected-folded-full", Tab.GAUGE, state = SampleData.disconnected)
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi") fun mobileAuFull() = shot("v0.3.1-mobile-au-b3-folded-full", Tab.MOBILE, mobile = MobileSampleData.au)
+    @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun mobileAuUnfolded() = shot("v0.3.1-mobile-au-b3-unfolded", Tab.MOBILE, mobile = MobileSampleData.au)
     @Test @Config(qualifiers = "w841dp-h701dp-xhdpi") fun speedHistoryUnfolded() = shot("v0.2-speed-history-unfolded", Tab.SPEED, speed = SpeedSampleData.historyState)
 }

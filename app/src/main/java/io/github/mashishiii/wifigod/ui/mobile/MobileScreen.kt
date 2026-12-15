@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mashishiii.wifigod.data.cell.CellMath
+import io.github.mashishiii.wifigod.data.cell.CellPeak
 import io.github.mashishiii.wifigod.data.cell.CellReading
 import io.github.mashishiii.wifigod.data.cell.CellTech
 import io.github.mashishiii.wifigod.data.cell.MobileSample
@@ -223,6 +224,8 @@ private fun ServingPanel(snap: MobileSnapshot) {
         InfoRow(if (s?.tech == CellTech.NR) "NR-ARFCN" else "EARFCN", s?.arfcn?.toString(), help = Term.ARFCN)
         InfoRow("下り周波数", fmtMhz(s?.band?.dlMhz))
         InfoRow("帯域幅", s?.bandwidthKhz?.let { "${it / 1000} MHz" })
+        val peak = s?.let { CellPeak.estimate(it.tech, it.bandwidthKhz) }
+        if (peak != null) InfoRow("理論ピーク目安", peak, Gc.Cyan)
         InfoRow("PLMN", s?.plmn ?: snap.networkPlmn?.let { it.take(3) + "-" + it.drop(3) })
     }
 }

@@ -18,7 +18,7 @@ object SampleData {
 
     val connection = ConnectionInfo(
         connected = true, ssid = "GOD-NET-6E", bssid = "f0:9f:c2:6e:12:34", vendor = "Ubiquiti", rssi = -52, freqMhz = 6135,
-        widthCode = 3, standard = 6, txMbps = 1921, rxMbps = 1729, ip = "192.168.10.23", gateway = "192.168.10.1",
+        widthCode = 3, standard = 6, txMbps = 1921, rxMbps = 1729, maxSupportedTxMbps = 2402, maxSupportedRxMbps = 2402, ip = "192.168.10.23", gateway = "192.168.10.1",
     )
 
     val history: List<Sample> = (0 until 120).map { i ->

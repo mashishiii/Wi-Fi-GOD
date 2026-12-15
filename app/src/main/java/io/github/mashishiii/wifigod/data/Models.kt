@@ -14,6 +14,9 @@ data class ConnectionInfo(
     val rxMbps: Int? = null,
     val ip: String? = null,
     val gateway: String? = null,
+    /** WifiInfo の最大対応リンク速度（API 30+）。端末が返さなければ null。 */
+    val maxSupportedTxMbps: Int? = null,
+    val maxSupportedRxMbps: Int? = null,
 ) {
     val band: Band? get() = freqMhz?.let { WifiMath.bandOf(it) }
     val channel: Int? get() = freqMhz?.let { WifiMath.channelOf(it) }

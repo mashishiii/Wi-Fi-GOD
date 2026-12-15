@@ -53,4 +53,20 @@ object MobileSampleData {
     )
 
     val denied = MobileUiState(phoneState = PhonePermission.DENIED, snapshot = nsa.snapshot.copy(rat = Rat.LTE, nrLeg = null))
+
+    /** 実機報告の再現: au（440-51）の在圏 LTE B3、5G NSA、周辺は au B18 / au B1。 */
+    val au = MobileUiState(
+        sims = listOf(SimInfo(1, 0, "KDDI", "440-51")), selectedSubId = 1, running = true,
+        snapshot = MobileSnapshot(
+            rat = Rat.NR_NSA,
+            serving = CellReading(CellTech.LTE, true, rsrp = -93, rsrq = -11, sinr = 9, pci = 128, cellId = 55_112_233, tac = 3201, arfcn = 1500, bandwidthKhz = 20000, mcc = "440", mnc = "51"),
+            neighbours = listOf(
+                CellReading(CellTech.LTE, false, rsrp = -98, pci = 77, arfcn = 5900),
+                CellReading(CellTech.LTE, false, rsrp = -103, pci = 310, arfcn = 300),
+                CellReading(CellTech.LTE, false, rsrp = -109, pci = 45, arfcn = 5925),
+            ),
+            operatorName = "KDDI", networkPlmn = "44051",
+        ),
+        history = history(-95, listOf(0 to 128, 75 to 77, 90 to 128)),
+    )
 }

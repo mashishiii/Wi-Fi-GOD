@@ -149,6 +149,8 @@ class WifiMonitor(context: Context) {
             rxMbps = info.rxLinkSpeedMbps.takeIf { it > 0 },
             ip = ip,
             gateway = gateway,
+            maxSupportedTxMbps = try { info.maxSupportedTxLinkSpeedMbps.takeIf { it > 0 } } catch (_: Exception) { null },
+            maxSupportedRxMbps = try { info.maxSupportedRxLinkSpeedMbps.takeIf { it > 0 } } catch (_: Exception) { null },
         )
     }
 

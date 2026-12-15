@@ -118,7 +118,12 @@ class CellMonitor(private val context: Context) {
         } ?: try { t.allCellInfo } catch (_: Exception) { null } ?: emptyList()
 
         val cells = infos.mapNotNull(::toReading)
-        val serving = cells.firstOrNull { it.registered && it.tech == CellTech.NR } ?: cells.firstOrNull { it.registered }
+        var serving = cells.firstOrNull { it.registered && it.tech == CellTech.NR } ?: cells.firstOrNull { it.registered }
+        // 5G SA の在圏セル（NR）には帯域幅が無いので、ServiceState の帯域幅から補う（READ_PHONE_STATE が必要）
+        if (serving != null && serving.tech == CellTech.NR && serving.bandwidthKhz == null && hasPhoneState()) {
+            val bw = try { CellPeak.nrBandwidthFromServiceState(t.serviceState?.cellBandwidths) } catch (_: Exception) { null }
+            if (bw != null) serving = serving.copy(bandwidthKhz = bw)
+        }
         val networkType = if (hasPhoneState()) try { t.dataNetworkType } catch (_: Exception) { null } else null
         val rat = CellMath.decideRat(serving, overrideType, networkType)
         val nrLeg = if (rat == Rat.NR_NSA) nrSignal(t) ?: cells.firstOrNull { it.tech == CellTech.NR && !it.registered } else null

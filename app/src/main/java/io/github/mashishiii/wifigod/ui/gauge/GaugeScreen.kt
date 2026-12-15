@@ -29,13 +29,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mashishiii.wifigod.data.Bottleneck
 import io.github.mashishiii.wifigod.data.ConnectionInfo
 import io.github.mashishiii.wifigod.data.LatencyStats
 import io.github.mashishiii.wifigod.data.WifiMath
+import io.github.mashishiii.wifigod.data.TheoreticalRates
 import io.github.mashishiii.wifigod.data.WifiUiState
+import io.github.mashishiii.wifigod.ui.theme.HelpMark
 import io.github.mashishiii.wifigod.ui.theme.Gc
 import io.github.mashishiii.wifigod.ui.theme.InfoRow
 import io.github.mashishiii.wifigod.ui.theme.Mono
@@ -216,9 +219,32 @@ private fun ConnectionPanel(c: ConnectionInfo) {
         InfoRow("メーカー", c.vendor)
         InfoRow("周波数帯", c.band?.let { b -> "${b.label} / ${c.freqMhz} MHz" })
         InfoRow("チャネル", c.channel?.let { "ch ${it} / ${WifiMath.widthLabel(c.widthCode)}" }, help = Term.CHANNEL)
+        TheoreticalRateRow(c)
         InfoRow("規格", c.standard?.let { WifiMath.standardLabel(it, c.band) }, help = Term.PHY_RATE)
         InfoRow("リンク速度", if (c.txMbps == null && c.rxMbps == null) null else "Tx ${c.txMbps ?: "-"} / Rx ${c.rxMbps ?: "-"} Mbps", help = Term.LINK_SPEED)
         InfoRow("IP アドレス", c.ip)
         InfoRow("ゲートウェイ", c.gateway)
+    }
+}
+
+const val TAG_THEORETICAL = "gauge-theoretical"
+
+/** 「チャネル」行（帯域幅つき）のすぐ下。理論最大（PHY）と実効目安（6〜7 割）。未接続・不明なら ---。 */
+@Composable
+private fun TheoreticalRateRow(c: ConnectionInfo) {
+    val r = TheoreticalRates.of(c)
+    Row(Modifier.fillMaxWidth().testTag(TAG_THEORETICAL), verticalAlignment = Alignment.Top) {
+        Row(Modifier.weight(0.38f), verticalAlignment = Alignment.CenterVertically) {
+            Text("理論速度", color = Gc.Dim, fontSize = 12.sp)
+            HelpMark(Term.PHY_RATE, Modifier.padding(start = 4.dp))
+        }
+        Column(Modifier.weight(0.62f)) {
+            if (r == null) {
+                Text("---", color = Gc.Faint, fontSize = 13.sp, fontFamily = Mono)
+            } else {
+                Text(r.maxLine, color = Gc.Cyan, fontSize = 13.sp, fontFamily = Mono)
+                Text(r.effectiveLine, color = Gc.Text, fontSize = 12.sp, fontFamily = Mono)
+            }
+        }
     }
 }

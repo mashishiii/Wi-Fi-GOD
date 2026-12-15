@@ -3,7 +3,7 @@ package io.github.mashishiii.wifigod.data.cell
 /** 日本の主要キャリアと、使っている主なバンド（おおよそ）。 */
 enum class JpCarrier(val short: String, val full: String, val lte: List<Int>, val nr: List<Int>) {
     DOCOMO("ドコモ", "NTT ドコモ", listOf(1, 3, 19, 21, 28, 42), listOf(28, 78, 79, 257)),
-    AU("au", "au（KDDI）", listOf(1, 11, 18, 26, 28, 41, 42), listOf(3, 28, 41, 77, 78, 257)),
+    AU("au", "au（KDDI）", listOf(1, 3, 11, 18, 26, 28, 41, 42), listOf(3, 28, 41, 77, 78, 257)),
     SOFTBANK("ソフトバンク", "ソフトバンク", listOf(1, 3, 8, 11, 28, 41, 42), listOf(1, 3, 28, 77, 257)),
     RAKUTEN("楽天", "楽天モバイル", listOf(3, 28), listOf(77, 257)),
     ;
@@ -30,11 +30,12 @@ object Carriers {
     fun ofPlmn(plmn: String?): JpCarrier? = plmn?.takeIf { it.length >= 5 }?.let { of(it.take(3), it.drop(3)) }
 
     /**
-     * 表示名。キャリアの割り当てにあるバンドなら「楽天 B3」「ドコモ n78」、
-     * そうでなければ（ローミング・不明）素のバンド名。
+     * 表示名。キャリアが分かっていれば、そのキャリアの主なバンド一覧に無くても
+     * 「au B3」「楽天 B3」「ドコモ n78」のようにキャリア名をつける（在圏セルと周辺セルで同じ表記にする）。
+     * キャリアが分からない（海外など）ときだけ素のバンド名。
      */
     fun label(carrier: JpCarrier?, band: BandInfo?): String? {
         band ?: return null
-        return if (carrier != null && carrier.uses(band)) "${carrier.short} ${band.name}" else band.name
+        return if (carrier != null) "${carrier.short} ${band.name}" else band.name
     }
 }

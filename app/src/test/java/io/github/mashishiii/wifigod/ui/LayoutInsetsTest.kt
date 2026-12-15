@@ -1,5 +1,11 @@
 package io.github.mashishiii.wifigod.ui
 
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import io.github.mashishiii.wifigod.ui.gauge.TAG_THEORETICAL
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -103,7 +109,7 @@ class LayoutInsetsTest {
     @Test @Config(qualifiers = "w411dp-h700dp-xxhdpi")
     fun rttUnsupported() {
         rule.setContent { WifiGodTheme { AppContent(SampleData.disconnected, Tab.RTT, {}) } }
-        rule.onNodeWithTag(TAG_RTT_RESULT).assertExists()
+        rule.onNodeWithTag(TAG_RTT_RESULT).assertIsDisplayed()
     }
 
     /** スピードタブ: 測定中・履歴・ガイドの各画面でもパネルがボトムナビに隠れない。 */
@@ -201,7 +207,7 @@ class LayoutInsetsTest {
             rule.waitForIdle()
             assertTrue(tag, rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom <= navTop + 0.5f)
         }
-        rule.onNodeWithText("アプリの設定を開く").assertExists()
+        rule.onNodeWithText("アプリの設定を開く").performScrollTo().assertIsDisplayed()
     }
 
     /** モバイル（展開時 2 段組み）。 */
@@ -211,5 +217,66 @@ class LayoutInsetsTest {
         val meter = rule.onNodeWithTag(TAG_MOBILE_METER).fetchSemanticsNode().boundsInRoot
         val graph = rule.onNodeWithTag(TAG_MOBILE_GRAPH).fetchSemanticsNode().boundsInRoot
         assertTrue("メーターとグラフが左右に並ぶ", graph.left >= meter.right)
+    }
+
+    /** v0.3.1: ゲージの接続情報に「理論速度」行があり、？ から用語の理論速度へ飛ぶ。 */
+    @Test @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun gaugeTheoreticalRow() {
+        var tab by mutableStateOf(Tab.GAUGE)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, tab, { tab = it }) } }
+        rule.onNodeWithTag(TAG_THEORETICAL).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("理論最大 2,402 Mbps").assertIsDisplayed()
+        rule.onNodeWithText("実効目安 約1,441〜1,681 Mbps").assertIsDisplayed()
+    }
+
+    /** v0.3.1: 未接続なら理論速度は ---。 */
+    @Test @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun gaugeTheoreticalDisconnected() {
+        rule.setContent { WifiGodTheme { AppContent(SampleData.disconnected, Tab.GAUGE, {}) } }
+        rule.onNodeWithTag(TAG_THEORETICAL).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasAnyAncestor(hasTestTag(TAG_THEORETICAL)) and hasText("---")).assertIsDisplayed()
+        rule.onAllNodesWithText("理論最大", substring = true).assertCountEquals(0)
+    }
+
+    /** v0.3.1: 端末が最大リンク速度を返さないときは表（2 ストリーム想定）で出す。 */
+    @Test @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun gaugeTheoreticalEstimated() {
+        val c = SampleData.connection.copy(maxSupportedTxMbps = null, maxSupportedRxMbps = null)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state.copy(connection = c), Tab.GAUGE, {}) } }
+        rule.onNodeWithTag(TAG_THEORETICAL).performScrollTo()
+        rule.onNodeWithText("理論最大 2,402 Mbps").assertIsDisplayed()
+        rule.onNodeWithText("（2ストリーム想定）", substring = true).assertIsDisplayed()
+    }
+
+    /** v0.3.1: 理論速度の ？ は用語の「理論速度」へ飛ぶ。 */
+    @Test @Config(qualifiers = "w411dp-h900dp-xxhdpi")
+    fun theoreticalHelpJumpsToPhyRate() {
+        var tab by mutableStateOf(Tab.GAUGE)
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, tab, { tab = it }) } }
+        rule.onNode(hasAnyAncestor(hasTestTag(TAG_THEORETICAL)) and hasTestTag("help-PHY_RATE")).performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        assertEquals(Tab.GLOSSARY, tab)
+        rule.onNodeWithTag(glossaryTag(Term.PHY_RATE)).assertIsDisplayed()
+    }
+
+    /** v0.3.1: au の在圏 B3 は「au B3」。帯域幅が分かるので「理論ピーク目安」も出る。 */
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun mobileAuServingLabelAndPeak() {
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.MOBILE, {}, mobile = MobileSampleData.au) } }
+        rule.onAllNodesWithText("au B3").assertCountEquals(2)
+        rule.onAllNodesWithText("B3").assertCountEquals(0)
+        rule.onAllNodesWithText("au B18").assertCountEquals(2)
+        rule.onNodeWithText("理論ピーク目安").assertIsDisplayed()
+        rule.onNodeWithText("約 150〜392 Mbps（目安）").assertIsDisplayed()
+    }
+
+    /** v0.3.1: 帯域幅が分からなければ「理論ピーク目安」は出さない。 */
+    @Test @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun mobilePeakHiddenWhenBandwidthUnknown() {
+        val snap = MobileSampleData.au.snapshot.let { it.copy(serving = it.serving!!.copy(bandwidthKhz = null)) }
+        rule.setContent { WifiGodTheme { AppContent(SampleData.state, Tab.MOBILE, {}, mobile = MobileSampleData.au.copy(snapshot = snap)) } }
+        rule.onAllNodesWithText("理論ピーク目安").assertCountEquals(0)
     }
 }
